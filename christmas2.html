@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>抖音同款粒子圣诞树</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #000;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .text {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 20px;
+            text-shadow: 0 0 15px #fff;
+            z-index: 1;
+        }
+        .footer {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 18px;
+            text-shadow: 0 0 10px #ff69b4;
+            z-index: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="text">Merry Christmas</div>
+    <div class="footer">一个超美的圣诞树</div>
+    <canvas id="canvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let w, h;
+        let particles = [];
+        let treeShape = []; // 圣诞树完整轮廓（含底部波纹）
+
+        // 适配全屏（核心修复：强制占满屏幕）
+        function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+            createTreeShape(); // 重新生成全屏圣诞树轮廓
+            initParticles();   // 重置粒子
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        // 生成抖音同款「圣诞树+底部波纹」完整轮廓（核心修复：调整形状比例）
+        function createTreeShape() {
+            treeShape = [];
+            const centerX = w / 2;
+            const treeHeight = h * 0.8; // 圣诞树占80%屏幕高度
+            const maxWidth = w * 0.9;   // 占90%屏幕宽度
+
+            // 1. 树顶（三角形顶部）
+            treeShape.push({x: centerX, y: h * 0.1});
+
+            // 2. 圣诞树主体（多层三角形）
+            const layers = 10; // 增加层数，让树更饱满
+            for (let i = 0; i < layers; i++) {
+                const layerY = h * 0.1 + (treeHeight * 0.7) * (i / layers);
+                const layerWidth = maxWidth * (1 - i / (layers * 1.2));
+                treeShape.push({x: centerX - layerWidth/2, y: layerY});
+                treeShape.push({x: centerX + layerWidth/2, y: layerY});
+            }
+
+            // 3. 底部波纹（抖音同款）
+            const waveCount = 3;
+            const waveY = h * 0.1 + treeHeight * 0.7;
+            for (let i = 0; i <= waveCount * 2; i++) {
+                const waveX = centerX + (maxWidth * 0.8) * Math.sin(i * Math.PI / waveCount);
+                const waveOffsetY = waveY + Math.abs(Math.sin(i * Math.PI / waveCount)) * 30;
+                treeShape.push({x: waveX, y: waveOffsetY});
+            }
+
+            // 4. 闭合轮廓（让粒子覆盖整个树）
+            treeShape.push({x: centerX - maxWidth/2, y: waveY});
+        }
+
+        // 粒子类（修复：扩大活动范围+增加密度）
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                // 随机取圣诞树轮廓内的点
+                const randPoint = treeShape[Math.floor(Math.random() * treeShape.length)];
+                // 扩大粒子活动范围（覆盖全屏）
+                this.x = randPoint.x + (Math.random() - 0.5) * w * 0.3;
+                this.y = randPoint.y + (Math.random() - 0.5) * h * 0.3;
+                this.size = Math.random() * 3 + 1; // 增大粒子
+                this.speedX = (Math.random() - 0.5) * 0.8;
+                this.speedY = (Math.random() - 0.5) * 0.8;
+                // 抖音同款粉金色
+                this.color = `rgba(${255}, ${Math.floor(Math.random() * 120) + 80}, ${Math.floor(Math.random() * 80) + 40}, ${Math.random() * 0.9 + 0.1})`;
+                this.life = Math.random() * 500 + 300;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.life--;
+                if (this.life <= 0) this.reset();
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+        }
+
+        // 初始化粒子（修复：增加粒子数量，覆盖全屏）
+        function initParticles() {
+            particles = [];
+            const particleCount = Math.min(w * h / 50, 3000); // 按屏幕大小生成足够粒子
+            for (let i = 0; i < particleCount; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        // 绘制背景星空（修复：增加星星数量）
+        function drawStars() {
+            ctx.fillStyle = 'rgba(255,255,255,0.2)';
+            for (let i = 0; i < 200; i++) {
+                const x = Math.random() * w;
+                const y = Math.random() * h;
+                ctx.beginPath();
+                ctx.arc(x, y, Math.random() * 1.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 动画循环
+        function animate() {
+            ctx.clearRect(0, 0, w, h);
+            drawStars();
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+        animate();
+    </script>
+</body>
+</html>
